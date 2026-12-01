@@ -471,54 +471,62 @@ public static partial class Cache
 
     private static async Task GetWifiConnectionDetails()
     {
-        AppCapability capability = AppCapability.Create("wifiControl");
-
-        if (capability.CheckAccess() != AppCapabilityAccessStatus.Allowed) {
-
-            WiFiAccessStatus status = await WiFiAdapter.RequestAccessAsync();
-
-            if (status != WiFiAccessStatus.Allowed)
-            {
-                if (status == WiFiAccessStatus.DeniedBySystem)
-                {
-                    DebugLog.LogEvent($"Access to wifi information denied by system.", DebugLog.Region.Networking, DebugLog.EventType.WARNING);
-                }
-                else if (status == WiFiAccessStatus.DeniedByUser)
-                {
-                    DebugLog.LogEvent($"Access to wifi information denied by user.", DebugLog.Region.Networking, DebugLog.EventType.WARNING);
-                }
-
-                return;
-            }
-        }        
-
-        foreach (WiFiAdapter adapter in await WiFiAdapter.FindAllAdaptersAsync())
+        try
         {
-            try
+            AppCapability capability = AppCapability.Create("wifiControl");
+
+            if (capability.CheckAccess() != AppCapabilityAccessStatus.Allowed)
             {
-                ConnectionProfile profile = await adapter.NetworkAdapter.GetConnectedProfileAsync();
 
-                Guid networkAdapterId = profile.NetworkAdapter.NetworkAdapterId;
-                var netAdapter = NetAdapters.FirstOrDefault(x => x.TryGetValue("GUID", out object guid) && networkAdapterId.Equals((Guid)guid));
-                if (netAdapter == null)
+                WiFiAccessStatus status = await WiFiAdapter.RequestAccessAsync();
+
+                if (status != WiFiAccessStatus.Allowed)
                 {
-                    DebugLog.LogEvent($"Failed to find guid for Wifi details in NetAdapter dictionary: {networkAdapterId}", DebugLog.Region.Networking, DebugLog.EventType.WARNING);
-                    continue;
-                }
+                    if (status == WiFiAccessStatus.DeniedBySystem)
+                    {
+                        DebugLog.LogEvent($"Access to wifi information denied by system.", DebugLog.Region.Networking, DebugLog.EventType.WARNING);
+                    }
+                    else if (status == WiFiAccessStatus.DeniedByUser)
+                    {
+                        DebugLog.LogEvent($"Access to wifi information denied by user.", DebugLog.Region.Networking, DebugLog.EventType.WARNING);
+                    }
 
-                netAdapter.Add("WifiDetails", new Dictionary<string, object>()
+                    return;
+                }
+            }
+
+            foreach (WiFiAdapter adapter in await WiFiAdapter.FindAllAdaptersAsync())
+            {
+                try
+                {
+                    ConnectionProfile profile = await adapter.NetworkAdapter.GetConnectedProfileAsync();
+
+                    Guid networkAdapterId = profile.NetworkAdapter.NetworkAdapterId;
+                    var netAdapter = NetAdapters.FirstOrDefault(x => x.TryGetValue("GUID", out object guid) && networkAdapterId.Equals((Guid)guid));
+                    if (netAdapter == null)
+                    {
+                        DebugLog.LogEvent($"Failed to find guid for Wifi details in NetAdapter dictionary: {networkAdapterId}", DebugLog.Region.Networking, DebugLog.EventType.WARNING);
+                        continue;
+                    }
+
+                    netAdapter.Add("WifiDetails", new Dictionary<string, object>()
             {
                 {"NetworkAuthenticationType", profile.NetworkSecuritySettings.NetworkAuthenticationType.ToString() },
                 {"NetworkEncryptionType", profile.NetworkSecuritySettings.NetworkEncryptionType.ToString() },
                 {"SignalBars", profile.GetSignalBars() }
             });
-            }
-            catch (Exception e)
-            {
-                DebugLog.LogEvent($"Failed to read wifi connection details from WinRT.", DebugLog.Region.Networking, DebugLog.EventType.ERROR);
-                DebugLog.LogEvent($"{e}", DebugLog.Region.Networking, DebugLog.EventType.ERROR);
+                }
+                catch (Exception e)
+                {
+                    DebugLog.LogEvent($"Failed to read wifi connection details from WinRT.", DebugLog.Region.Networking, DebugLog.EventType.ERROR);
+                    DebugLog.LogEvent($"{e}", DebugLog.Region.Networking, DebugLog.EventType.ERROR);
+                }
             }
         }
-
+        catch (Exception e)
+        {
+            DebugLog.LogEvent($"Failed to read wifi connection details from WinRT.", DebugLog.Region.Networking, DebugLog.EventType.ERROR);
+            DebugLog.LogEvent($"{e}", DebugLog.Region.Networking, DebugLog.EventType.ERROR);
+        }
     }
 }
