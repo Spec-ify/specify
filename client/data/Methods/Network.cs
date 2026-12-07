@@ -236,22 +236,22 @@ public static partial class Cache
     private static void CombineAdapterInformation(Dictionary<string, object> adapter, Dictionary<string, object> adapter2)
     {
 
-        List<bool> NetAdapter2Integrity = new()
+        Dictionary<string,bool> NetAdapter2Integrity = new()
         {
-            adapter2.TryWmiRead("FullDuplex", out object FullDuplex),
-            adapter2.TryWmiRead("MediaConnectState", out object MediaConnectState),
-            adapter2.TryWmiRead("MediaDuplexState", out object MediaDuplexState),
-            adapter2.TryWmiRead("MtuSize", out object MtuSize),
-            adapter2.TryWmiRead("Name", out object Name),
-            adapter2.TryWmiRead("OperationalStatusDownMediaDisconnected", out object OperationalStatusDownedMediaDisconnected),
-            adapter2.TryWmiRead("PermanentAddress", out object PermanentAddress),
-            adapter2.TryWmiRead("PromiscuousMode", out object PromiscuousMode),
-            adapter2.TryWmiRead("State", out object State),
-            adapter2.TryWmiRead("InterfaceGuid", out object InterfaceGuid)
+            {"FullDuplex",adapter2.TryWmiRead("FullDuplex", out object FullDuplex) },
+            {"MediaConnectState",adapter2.TryWmiRead("MediaConnectState", out object MediaConnectState)},
+            {"MediaDuplexState",adapter2.TryWmiRead("MediaDuplexState", out object MediaDuplexState)},
+            {"MtuSize",adapter2.TryWmiRead("MtuSize", out object MtuSize)},
+            {"Name",adapter2.TryWmiRead("Name", out object Name)},
+            {"OperationalStatusDownMediaDisconnected",adapter2.TryWmiRead("OperationalStatusDownMediaDisconnected", out object OperationalStatusDownedMediaDisconnected)},
+            {"PermanentAddress",adapter2.TryWmiRead("PermanentAddress", out object PermanentAddress)},
+            {"PromiscuousMode",adapter2.TryWmiRead("PromiscuousMode", out object PromiscuousMode)},
+            {"State",adapter2.TryWmiRead("State", out object State)},
+            {"InterfaceGuid", adapter2.TryWmiRead("InterfaceGuid", out object InterfaceGuid) }
         };
-        if (NetAdapter2Integrity.Contains(false))
+        if (NetAdapter2Integrity.ContainsValue(false))
         {
-            DebugLog.LogEvent($"{adapter["Description"]} information incomplete. MSFT_NetAdapter missing data.", DebugLog.Region.Networking, DebugLog.EventType.WARNING);
+            DebugLog.LogEvent($"{adapter["Description"]} information incomplete: {string.Join(",",NetAdapter2Integrity.Where(x=>x.Value == false).Select(x => x.Key))}. MSFT_NetAdapter missing data.", DebugLog.Region.Networking, DebugLog.EventType.WARNING);
         }
         adapter.Add("FullDuplex", FullDuplex);
         adapter.Add("MediaConnectState", MediaConnectState);
