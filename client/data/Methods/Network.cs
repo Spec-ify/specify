@@ -51,9 +51,10 @@ public static partial class Cache
 
                 GetAdapterProperties();
 
+                CombineAdapterInformation();
+
                 GetNetworkProfiles();
                 await GetWifiConnectionDetails();
-                CombineAdapterInformation();
             }
 
             var rssWmi = Utils.GetWmi("MSFT_NetOffloadGlobalSetting", "ReceiveSideScaling", "root\\standardcimv2").FirstOrDefault();
@@ -263,6 +264,11 @@ public static partial class Cache
         adapter.Add("State", State);
         adapter.Add("DNSIPV6", Utils.GetRegistryValue<string>(Registry.LocalMachine, "SYSTEM\\CurrentControlSet\\Services\\Tcpip6\\Parameters\\Interfaces\\" + (string)InterfaceGuid, "NameServer"));
         adapter.Add("DNSIsStatic", Utils.GetRegistryValue<string>(Registry.LocalMachine, "SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters\\Interfaces\\" + (string)InterfaceGuid, "NameServer") != "");
+
+        if (Guid.TryParse((string)InterfaceGuid, out Guid guid) && !adapter.ContainsKey("GUID"))
+        {
+            adapter.Add("GUID", guid);
+        }
 
     }
     private static Dictionary<string, string> GetAutoTuningLevels()
